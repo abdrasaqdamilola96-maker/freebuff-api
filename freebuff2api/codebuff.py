@@ -19,8 +19,10 @@ logger = logging.getLogger("freebuff2api.codebuff")
 
 CODEBUFF_ACCEPT_ENCODING = "gzip, deflate"
 CODEBUFF_JSON_USER_AGENT = "Bun/1.3.11"
-FREEBUFF_CLI_USER_AGENT = "Freebuff-CLI/0.2.38"
+FREEBUFF_VERSION = "0.2.38"
+FREEBUFF_CLI_USER_AGENT = f"Freebuff-CLI/{FREEBUFF_VERSION}"
 CHAT_COMPLETIONS_USER_AGENT = (
+    f"Freebuff-CLI/{FREEBUFF_VERSION} "
     "ai-sdk/openai-compatible/0.0.0-test/codebuff "
     "ai-sdk/provider-utils/3.0.25 runtime/browser"
 )
@@ -482,9 +484,13 @@ class CodebuffClient:
 
     async def chat_events(self, payload: dict[str, Any]) -> AsyncIterator[str]:
         url = f"{self.settings.codebuff_api_url}/api/v1/chat/completions"
-        request_headers = self._headers(
+                request_headers = self._headers(
             json_body=True,
             user_agent=CHAT_COMPLETIONS_USER_AGENT,
+            extra={
+                "x-freebuff-version": FREEBUFF_VERSION,
+                "x-client-version": FREEBUFF_VERSION,
+            },
         )
         try:
             async with self._client.stream(
@@ -497,6 +503,7 @@ class CodebuffClient:
                     logger.debug(
                         "chat stream request url=%s headers=%s payload=%s",
                         url,
+
                         redact_headers(request_headers),
                         render_debug(payload, self.settings.log_body_chars),
                     )
